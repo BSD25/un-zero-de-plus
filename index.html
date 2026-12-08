@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f4eb">
+  <meta name="description" content="Une expérience sur la preuve de travail. Mesure le nombre d’essais nécessaires pour obtenir un, deux ou trois zéros au début d’une empreinte SHA-256.">
+  <title>Un zéro de plus · Labo de preuve de travail</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+  <script src="moteur.js" defer></script>
+  <script src="reference.js" defer></script>
+  <script src="interface.js" defer></script>
+</head>
+<body>
+  <header class="bandeau cadre">
+    <span class="marque"><span class="signe" aria-hidden="true">0+</span>Labo de preuve de travail</span>
+    <nav aria-label="Navigation principale">
+      <a href="#reference">Résultats</a>
+      <a href="#experience">Expérience</a>
+      <a href="#modele">Modèle</a>
+    </nav>
+  </header>
+
+  <main class="cadre">
+    <noscript>Active JavaScript dans ton navigateur pour lancer les calculs.</noscript>
+    <section class="introduction" aria-labelledby="titre">
+      <div>
+        <h1 id="titre">Un zéro <br>de plus<span>.</span></h1>
+        <p class="chapeau">Combien d’essais faut-il pour qu’une empreinte numérique commence par un zéro de plus&nbsp;?</p>
+        <p>Teste un compteur à la main, puis laisse ton navigateur répéter l’expérience avec trois niveaux de difficulté.</p>
+      </div>
+      <div class="carte-empreinte">
+        <h2>Tester un compteur</h2>
+        <form id="form-compteur">
+          <label for="nonce">Nombre ajouté au message «&nbsp;labo&nbsp;»</label>
+          <div class="saisie">
+            <div class="champ-message"><span aria-hidden="true">labo:</span><input id="nonce" type="number" min="0" max="9999999" step="1" value="534" required></div>
+            <button type="submit" id="calculer">Calculer</button>
+          </div>
+        </form>
+        <div class="lecture">
+          <p id="titre-empreinte">SHA-256 de labo:534</p>
+          <code class="empreinte"><mark id="prefixe">00</mark><span id="suite">d653c805384269405078248caef1da7fba25c23ddd731ff12bd2a354f3af73</span></code>
+          <p id="compte-zeros" role="status" aria-live="polite">2 zéros en tête</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="reference" class="section" aria-labelledby="titre-reference">
+      <div class="en-tete">
+        <h2 id="titre-reference">Résultats de référence</h2>
+        <a class="lien-csv" href="mesures-reference.csv" download="mesures-reference.csv">Télécharger les 300 mesures (CSV)</a>
+      </div>
+      <p class="provenance">Cette campagne a été exécutée avec Node.js dans l’environnement de l’assistant. Elle compte 100 recherches pour chacune des trois difficultés.</p>
+      <div class="tableau" tabindex="0" role="region" aria-label="Tableau des résultats de référence">
+        <table>
+          <caption class="sr-only">Campagne de référence. Les moyennes et le maximum indiquent le nombre d’essais par recherche.</caption>
+          <thead>
+            <tr>
+              <th scope="col">Zéros exigés</th>
+              <th scope="col">Recherches</th>
+              <th scope="col">Moyenne théorique</th>
+              <th scope="col">Moyenne mesurée</th>
+              <th scope="col">Maximum observé</th>
+            </tr>
+          </thead>
+          <tbody id="resultats-reference">
+            <tr><th scope="row">1</th><td>100</td><td>16</td><td>16,95</td><td>76</td></tr>
+            <tr><th scope="row">2</th><td>100</td><td>256</td><td>265,61</td><td>1 399</td></tr>
+            <tr><th scope="row">3</th><td>100</td><td>4 096</td><td>4 130,24</td><td>16 894</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="note">Les colonnes de moyenne et de maximum sont exprimées en essais par recherche. Passer de deux à trois zéros a multiplié la moyenne mesurée par <strong>15,55</strong>.</p>
+      <figure class="figure-campagne">
+        <img src="convergence.png" alt="Moyenne cumulée à trois zéros. Elle vaut 3 426,2 essais après dix recherches et 4 130,24 après cent, pour une moyenne théorique de 4 096." width="1224" height="799">
+        <figcaption>Chaque point inclut toutes les recherches à trois zéros réalisées jusqu’à ce rang.</figcaption>
+      </figure>
+    </section>
+
+    <section id="experience" class="section" aria-labelledby="titre-experience">
+      <h2 id="titre-experience">L’expérience</h2>
+      <p>À chaque recherche, le message change et le compteur repart de zéro. Une série teste successivement les cibles <code>0…</code>, <code>00…</code> et <code>000…</code>.</p>
+      <form id="form-serie" class="commandes">
+        <div class="champ">
+          <label for="repetitions">Recherches par difficulté</label>
+          <select id="repetitions">
+            <option value="1">1 recherche</option>
+            <option value="5" selected>5 recherches</option>
+            <option value="10">10 recherches</option>
+          </select>
+        </div>
+        <button id="lancer" class="principal" type="submit">Lancer la série</button>
+        <button id="arreter" class="secondaire" type="button" hidden>Arrêter</button>
+      </form>
+      <progress id="progression" aria-label="Recherches terminées dans cette série" value="0" max="15" hidden></progress>
+      <p id="statut" class="note" role="status">Exporte tes mesures en CSV pour les garder après la fermeture de l’onglet.</p>
+    </section>
+
+    <section class="section" aria-labelledby="titre-bilan">
+      <div class="en-tete">
+        <h2 id="titre-bilan">Bilan de tes séries</h2>
+        <button id="exporter" class="secondaire" type="button" disabled>Exporter le CSV</button>
+      </div>
+      <div class="tableau" tabindex="0" role="region" aria-label="Tableau des séries de cet onglet">
+        <table>
+          <caption class="sr-only">Séries de cet onglet. Les moyennes et le maximum indiquent le nombre d’essais par recherche.</caption>
+          <thead>
+            <tr>
+              <th scope="col">Zéros exigés</th>
+              <th scope="col">Recherches</th>
+              <th scope="col">Moyenne théorique</th>
+              <th scope="col">Moyenne mesurée</th>
+              <th scope="col">Maximum observé</th>
+            </tr>
+          </thead>
+          <tbody id="resultats"></tbody>
+        </table>
+      </div>
+      <p class="note">Le bilan cumule les séries complètes que tu as lancées dans cet onglet. Les moyennes et le maximum sont exprimés en essais par recherche.</p>
+    </section>
+
+    <section id="modele" class="section modele" aria-labelledby="titre-modele">
+      <div class="equation" aria-hidden="true">16<sup>d</sup></div>
+      <div>
+        <h2 id="titre-modele">D’où vient le facteur 16&nbsp;?</h2>
+        <p>Chaque caractère hexadécimal peut prendre 16 valeurs, de 0 à 9 puis de a à f. Si les empreintes se comportent comme des tirages uniformes et indépendants, obtenir <i>d</i> zéros au début a une chance sur 16<sup>d</sup> à chaque essai.</p>
+        <p>Il faut donc en moyenne 16<sup>d</sup> essais jusqu’à la première réussite. Une recherche peut réussir du premier coup ou durer bien plus longtemps que cette moyenne.</p>
+      </div>
+    </section>
+  </main>
+  <footer class="cadre pied"><p>Application, mesures et analyse réalisées par Codex (IA) à la demande du porteur du projet.</p></footer>
+</body>
+</html>
