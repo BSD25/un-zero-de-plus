@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<title>Contrôle de la présentation du laboratoire</title>
+<body data-verdict="en-attente">
+<pre id="resultat"></pre>
+<iframe title="Laboratoire de test" style="border:0;height:840px"></iframe>
+<script>
+  const frame = document.querySelector("iframe");
+  const resultat = document.querySelector("#resultat");
+  frame.addEventListener("load", () => {
+    try {
+      const doc = frame.contentDocument;
+      const fenetre = frame.contentWindow;
+      for (const largeur of [320, 390, 768, 1280]) {
+        frame.style.width = largeur + "px";
+        const viewport = doc.documentElement.clientWidth;
+        if (viewport > largeur || viewport < largeur - 25) throw Error("Viewport inattendu : " + viewport);
+        if (doc.documentElement.scrollWidth > viewport + 1) throw Error("Débordement à " + largeur + " px");
+        for (const cible of ["#nonce", "#calculer", "#repetitions", "#lancer", "#exporter", ".figure-campagne img", "nav", ".tableau"]) {
+          const element = doc.querySelector(cible);
+          const rect = element.getBoundingClientRect();
+          if (!rect.width || rect.left < -1 || rect.right > viewport + 1) throw Error(cible + " hors cadre à " + largeur + " px");
+        }
+        const colonnes = fenetre.getComputedStyle(doc.querySelector(".introduction")).gridTemplateColumns.split(" ").length;
+        if (colonnes !== (largeur <= 720 ? 1 : 2)) throw Error("Colonnes à " + largeur + " px : " + colonnes);
+        resultat.textContent += largeur + " px · OK\n";
+      }
+      document.body.dataset.verdict = "ok";
+    } catch (erreur) {
+      resultat.textContent += erreur.message;
+      document.body.dataset.verdict = "erreur";
+    }
+  });
+  frame.src = "../index.html";
+</script>
+</body>
+</html>
